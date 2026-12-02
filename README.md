@@ -1,5 +1,7 @@
 recured
+
 live visual instrument
+
 Plays shaders, video files, images or a camera through a chain of real-time effects. 
 Any parameter can be moved by audio, LFOs, a tempo clock or MIDI.
 Records the output as video and can show it on a second screen.
