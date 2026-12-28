@@ -1,0 +1,38 @@
+# Puts the newest recured build on the website whenever a build is added to main.
+# Run it by hand (Actions > Upload to site > Run workflow) to test the login: with
+# "check only" ticked it signs in and looks at the live page, and changes nothing.
+#
+# Needs four repository secrets: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_DIR.
+name: Upload to site
+
+on:
+  push:
+    branches: [main]
+    paths: ['recured-*.html']
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Check only, upload nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency: upload-site
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash .github/upload-site.sh
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+          CHECK_ONLY: ${{ inputs.check_only || false }}
