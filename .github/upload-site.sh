@@ -41,12 +41,31 @@ show_names() {
   echo "The server's address is also known as: $(getent hosts "${ip:-none}" | awk '{ print $2 }' || true)"
 }
 
+# After a wrong FTP_DIR: look for the folder that holds a recured build, at most two
+# levels down. This log is public, so it names only a folder that matches.
+names() {
+  ftp --list-only "ftp://$FTP_HOST/$1" 2>/dev/null | tr -d '\r' |
+    grep -E '^[A-Za-z0-9_][A-Za-z0-9._-]*$' | sed "s|^|$1|" || true
+}
+find_folder() {
+  local dir found=0
+  [ "${CHECK_ONLY:-false}" = true ] || return 0
+  while read -r dir; do
+    if ftp -o "$tmp/try.html" "ftp://$FTP_HOST/$dir/index.html" 2>/dev/null &&
+      [ -n "$(build_of "$tmp/try.html")" ]; then
+      echo "A recured build is in this folder: $dir"; found=1
+    fi
+  done < <({ echo .; echo public_html/recured; names "" | sed 's|$|/recured|'; names public_html/ | sed 's|$|/recured|'
+    echo recured; } | awk '!seen[$0]++' | head -n 50)
+  [ $found = 1 ] || echo "The login works, but no folder with a recured build was found."
+}
+
 download() {
   local code=0
   ftp -o "$1" "${url}index.html" || code=$?
   case $code in
     0) ;;
-    9) fail "The folder in FTP_DIR was not found on the server." ;;
+    9) find_folder; fail "The folder in FTP_DIR was not found on the server." ;;
     60) show_names; fail "The server's certificate does not match FTP_HOST. Use the server name your host gives for FTPS." ;;
     64) fail "The server refused an encrypted connection." ;;
     67) fail "The server refused the user name or password." ;;
