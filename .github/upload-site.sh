@@ -8,7 +8,7 @@ export LC_ALL=C
 fail() { echo "::error::$*"; exit 1; }
 
 for v in FTP_HOST FTP_USER FTP_PASSWORD FTP_DIR; do
-  [ -n "${!v:-}" ] || fail "The repository secret $v is missing."
+  [ -n "${!v:-}" ] || fail "$v is not set (see upload-site.yml)."
 done
 
 # Newest by name: recured-YYYY-MM-DD<letter>.html sorts by date, then letter.

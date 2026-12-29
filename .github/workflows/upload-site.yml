@@ -2,7 +2,7 @@
 # Run it by hand (Actions > Upload to site > Run workflow) to test the login: with
 # "check only" ticked it signs in and looks at the live page, and changes nothing.
 #
-# Needs four repository secrets: FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_DIR.
+# Needs three repository secrets: FTP_HOST, FTP_USER, FTP_PASSWORD.
 name: Upload to site
 
 on:
@@ -34,5 +34,5 @@ jobs:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_DIR: ${{ secrets.FTP_DIR }}
+          FTP_DIR: /  # the FTP login opens in the recured folder itself
           CHECK_ONLY: ${{ inputs.check_only || false }}
