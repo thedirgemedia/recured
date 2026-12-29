@@ -30,13 +30,24 @@ ftp() {
     curl -K - --ssl-reqd --silent --show-error --connect-timeout 30 --max-time 240 "$@"
 }
 
+# After a certificate mismatch: the names that would match. Sends no login.
+show_names() {
+  local host=${FTP_HOST%%:*} port=21 ip
+  [ "$host" = "$FTP_HOST" ] || port=${FTP_HOST##*:}
+  echo "Names on the server's certificate:"
+  timeout 20 openssl s_client -starttls ftp -connect "$host:$port" </dev/null 2>/dev/null |
+    openssl x509 -noout -subject -issuer -ext subjectAltName 2>/dev/null || echo "  (could not read it)"
+  ip=$(getent ahostsv4 "$host" | awk 'NR == 1 { print $1 }') || true
+  echo "The server's address is also known as: $(getent hosts "${ip:-none}" | awk '{ print $2 }' || true)"
+}
+
 download() {
   local code=0
   ftp -o "$1" "${url}index.html" || code=$?
   case $code in
     0) ;;
     9) fail "The folder in FTP_DIR was not found on the server." ;;
-    60) fail "The server's certificate does not match FTP_HOST. Use the server name your host gives for FTPS." ;;
+    60) show_names; fail "The server's certificate does not match FTP_HOST. Use the server name your host gives for FTPS." ;;
     64) fail "The server refused an encrypted connection." ;;
     67) fail "The server refused the user name or password." ;;
     78) fail "There is no index.html in FTP_DIR, so nothing was uploaded. Check the folder." ;;
